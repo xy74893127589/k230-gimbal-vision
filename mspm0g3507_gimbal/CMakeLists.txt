@@ -53,9 +53,14 @@ add_executable(${APP_TARGET}
   ${MSPM0_STARTUP_FILE}
   ${FREERTOS_SOURCES}
   app/gimbal_app.c
+  control/corner_stabilizer.c
   control/gimbal_motion.c
+  protocol/car_turn_protocol.c
   protocol/k230_protocol.c
+  sensors/mpu6050.c
+  platform/mspm0g3507/drv_i2c.c
   platform/mspm0g3507/gimbal_board.c
+  platform/mspm0g3507/mpu6050_bus.c
 )
 
 target_include_directories(${APP_TARGET} PRIVATE
@@ -64,6 +69,7 @@ target_include_directories(${APP_TARGET} PRIVATE
   "${CMAKE_SOURCE_DIR}/config"
   "${CMAKE_SOURCE_DIR}/control"
   "${CMAKE_SOURCE_DIR}/protocol"
+  "${CMAKE_SOURCE_DIR}/sensors"
   "${CMAKE_SOURCE_DIR}/platform/mspm0g3507"
   "${MSPM0_SDK_ROOT}/source"
   "${MSPM0_SDK_ROOT}/source/third_party/CMSIS/Core/Include"

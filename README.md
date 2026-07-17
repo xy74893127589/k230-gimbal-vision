@@ -5,7 +5,7 @@
 ## 控制结构
 
 ```text
-摄像头 -> K230识别与视觉外环 -> UART -> MSPM0速度规划与脉冲输出 -> STEP/DIR -> X42S内部闭环
+K230视觉 + 车体G3507转角UART + 旋转台MPU6050 -> 云台G3507 -> STEP/DIR -> X42S内部闭环
 ```
 
 K230根据现有矩形中心识别结果，计算该点相对相机标定瞄准点的像素误差，经过低通滤波、死区、比例控制和指令变化率限制后，发送归一化双轴速度指令。K230不产生步进脉冲，脉冲由本仓库中的独立MSPM0G3507工程生成。
@@ -55,4 +55,4 @@ UART_RX_PIN = "PBxx"
 
 ## MSPM0G3507工程
 
-独立的G3507 FreeRTOS工程位于`mspm0g3507_gimbal/`。该工程接收上述UART帧，并为两台驱控一体X42S生成双轴`STEP/DIR`脉冲；详细接线、校准参数、构建和联调步骤见`mspm0g3507_gimbal/README.zh-CN.md`。
+独立的G3507 FreeRTOS工程位于`mspm0g3507_gimbal/`。该工程接收K230视觉UART和车体G3507转角UART，读取水平旋转台上的MPU6050，并为两台驱控一体X42S生成双轴`STEP/DIR`脉冲；详细接线、协议、校准参数、构建和联调步骤见`mspm0g3507_gimbal/README.zh-CN.md`。

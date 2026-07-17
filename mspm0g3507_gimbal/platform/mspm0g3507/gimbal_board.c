@@ -14,7 +14,8 @@ typedef struct {
 } AxisPulseState;
 
 static AxisPulseState s_axes[GIMBAL_AXIS_COUNT];
-static GimbalBoardRxCallback s_rx_callback;
+static GimbalBoardRxCallback s_k230_rx_callback;
+static GimbalBoardRxCallback s_car_rx_callback;
 static volatile uint32_t s_output_lease_ticks;
 
 static uint32_t abs_rate(int32_t rate_hz)
@@ -122,6 +123,9 @@ void GimbalBoard_Init(void)
     DL_UART_Main_enableInterrupt(K230_UART_INST, DL_UART_MAIN_INTERRUPT_RX);
     NVIC_ClearPendingIRQ(K230_UART_INST_INT_IRQN);
     NVIC_EnableIRQ(K230_UART_INST_INT_IRQN);
+    DL_UART_Main_enableInterrupt(CAR_UART_INST, DL_UART_MAIN_INTERRUPT_RX);
+    NVIC_ClearPendingIRQ(CAR_UART_INST_INT_IRQN);
+    NVIC_EnableIRQ(CAR_UART_INST_INT_IRQN);
 
 #if GIMBAL_BOARD_PINS_CONFIGURED
     write_direction_pin(GIMBAL_AXIS_X, 1);
@@ -141,7 +145,12 @@ bool GimbalBoard_PinsConfigured(void)
 
 void GimbalBoard_SetRxCallback(GimbalBoardRxCallback callback)
 {
-    s_rx_callback = callback;
+    s_k230_rx_callback = callback;
+}
+
+void GimbalBoard_SetCarRxCallback(GimbalBoardRxCallback callback)
+{
+    s_car_rx_callback = callback;
 }
 
 void GimbalBoard_SetAxisRates(int32_t x_rate_hz, int32_t y_rate_hz)
@@ -189,8 +198,19 @@ void K230_UART_INST_IRQHandler(void)
     (void)DL_UART_Main_getPendingInterrupt(K230_UART_INST);
     while (!DL_UART_Main_isRXFIFOEmpty(K230_UART_INST)) {
         uint8_t byte = DL_UART_Main_receiveData(K230_UART_INST);
-        if (s_rx_callback != NULL) {
-            s_rx_callback(byte);
+        if (s_k230_rx_callback != NULL) {
+            s_k230_rx_callback(byte);
+        }
+    }
+}
+
+void CAR_UART_INST_IRQHandler(void)
+{
+    (void)DL_UART_Main_getPendingInterrupt(CAR_UART_INST);
+    while (!DL_UART_Main_isRXFIFOEmpty(CAR_UART_INST)) {
+        uint8_t byte = DL_UART_Main_receiveData(CAR_UART_INST);
+        if (s_car_rx_callback != NULL) {
+            s_car_rx_callback(byte);
         }
     }
 }

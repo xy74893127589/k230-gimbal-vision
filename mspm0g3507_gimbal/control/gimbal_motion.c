@@ -35,9 +35,24 @@ static int32_t ramp_toward(int32_t current, int32_t target, int32_t max_delta)
     return target;
 }
 
+static void update_targets(GimbalMotion *motion)
+{
+    motion->target_x_hz = clamp_i32(
+        motion->visual_x_hz + motion->yaw_assist_hz,
+        -(int32_t)GIMBAL_X_MAX_STEP_RATE_HZ,
+        (int32_t)GIMBAL_X_MAX_STEP_RATE_HZ);
+    motion->target_y_hz = clamp_i32(
+        motion->visual_y_hz,
+        -(int32_t)GIMBAL_Y_MAX_STEP_RATE_HZ,
+        (int32_t)GIMBAL_Y_MAX_STEP_RATE_HZ);
+}
+
 void GimbalMotion_Init(GimbalMotion *motion)
 {
     if (motion != NULL) {
+        motion->visual_x_hz = 0;
+        motion->visual_y_hz = 0;
+        motion->yaw_assist_hz = 0;
         motion->target_x_hz = 0;
         motion->target_y_hz = 0;
         motion->current_x_hz = 0;
@@ -57,15 +72,29 @@ void GimbalMotion_SetNormalizedCommand(GimbalMotion *motion,
 
     motion->command_valid = valid;
     if (!valid) {
-        motion->target_x_hz = 0;
-        motion->target_y_hz = 0;
+        motion->visual_x_hz = 0;
+        motion->visual_y_hz = 0;
+        update_targets(motion);
         return;
     }
 
-    motion->target_x_hz = normalized_to_hz(
+    motion->visual_x_hz = normalized_to_hz(
         yaw_rate, GIMBAL_X_MAX_STEP_RATE_HZ, GIMBAL_X_DIRECTION_SIGN);
-    motion->target_y_hz = normalized_to_hz(
+    motion->visual_y_hz = normalized_to_hz(
         pitch_rate, GIMBAL_Y_MAX_STEP_RATE_HZ, GIMBAL_Y_DIRECTION_SIGN);
+    update_targets(motion);
+}
+
+void GimbalMotion_SetYawAssist(GimbalMotion *motion, int32_t assist_hz)
+{
+    if (motion == NULL) {
+        return;
+    }
+    motion->yaw_assist_hz = clamp_i32(
+        assist_hz,
+        -(int32_t)GIMBAL_X_MAX_STEP_RATE_HZ,
+        (int32_t)GIMBAL_X_MAX_STEP_RATE_HZ);
+    update_targets(motion);
 }
 
 void GimbalMotion_Tick(GimbalMotion *motion, uint32_t elapsed_ms)
@@ -91,6 +120,9 @@ void GimbalMotion_Tick(GimbalMotion *motion, uint32_t elapsed_ms)
 void GimbalMotion_EmergencyStop(GimbalMotion *motion)
 {
     if (motion != NULL) {
+        motion->visual_x_hz = 0;
+        motion->visual_y_hz = 0;
+        motion->yaw_assist_hz = 0;
         motion->target_x_hz = 0;
         motion->target_y_hz = 0;
         motion->current_x_hz = 0;

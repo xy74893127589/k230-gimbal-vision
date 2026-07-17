@@ -15,6 +15,7 @@ typedef void (*GimbalBoardRxCallback)(uint8_t byte);
 void GimbalBoard_Init(void);
 bool GimbalBoard_PinsConfigured(void);
 void GimbalBoard_SetRxCallback(GimbalBoardRxCallback callback);
+void GimbalBoard_SetCarRxCallback(GimbalBoardRxCallback callback);
 void GimbalBoard_SetAxisRates(int32_t x_rate_hz, int32_t y_rate_hz);
 void GimbalBoard_EmergencyStop(void);
 int32_t GimbalBoard_GetPosition(GimbalAxis axis);
