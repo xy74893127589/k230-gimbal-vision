@@ -1,0 +1,4 @@
+build-fw/
+build-host/
+*.py[cod]
+__pycache__/
