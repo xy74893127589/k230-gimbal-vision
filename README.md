@@ -23,6 +23,7 @@
 ## 构建与测试
 
 ```bash
+./competition_solution/test.sh
 ./scripts/build.sh
 ```
 
