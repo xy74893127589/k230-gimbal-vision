@@ -10,12 +10,14 @@ import time, os, sys
 from media.sensor import *
 from media.display import *
 from media.media import *
+from gimbal_control import GimbalController
 
 picture_width = 400
 picture_height = 240
 
 sensor_id = 2
 sensor = None
+gimbal = None
 
 # 显示模式选择：可以是 "VIRT"、"LCD" 或 "HDMI"
 DISPLAY_MODE = "VIRT"
@@ -182,6 +184,11 @@ else:
     raise ValueError("未知的 DISPLAY_MODE，请选择 'VIRT', 'LCD' 或 'HDMI'")
 
 try:
+    try:
+        gimbal = GimbalController()
+    except ValueError as e:
+        print("Gimbal control disabled:", e)
+
     # 构造一个具有默认配置的摄像头对象
     sensor = Sensor(id=sensor_id)
     # 重置摄像头sensor
@@ -223,6 +230,7 @@ try:
         rects = img_binary.find_rects(threshold=5000)
         display_img = img_binary.to_rgb565() if SHOW_BINARY_IMAGE else img
         count = 0  # 初始化线段计数器
+        gimbal_target = None
 
         print("------矩形统计开始------")
         for rect in rects:
@@ -238,11 +246,16 @@ try:
                 display_img.draw_circle(cx, cy, radius, color=(0, 255, 0), thickness=2)
                 display_img.draw_cross(cx, cy, color=(0, 255, 0), size=10, thickness=2)
                 print(f"Ring in Rect {count}: center=({cx},{cy}), r={radius}")
+                if gimbal_target is None:
+                    gimbal_target = (cx, cy)
              # 若想获取更详细的四个顶点，可使用 rect.corners()，该函数会返回一个有四个元祖的列表，每个元组代表矩形的四个顶点，从左上角开始，按照顺时针排序。
             display_img.draw_rectangle(rect.rect(), color=(1, 147, 230), thickness=3)  # 绘制线段
             print(f"Rect {count}: {rect}")  # 打印线段信息
             count += 1  # 更新计数器
         print("---------END---------")
+
+        if gimbal is not None:
+            gimbal.update(gimbal_target)
 
         # 显示捕获的图像，中心对齐，居中显示
         Display.show_image(display_img, x=int((DISPLAY_WIDTH - picture_width) / 2), y=int((DISPLAY_HEIGHT - picture_height) / 2))
@@ -252,6 +265,8 @@ except KeyboardInterrupt as e:
 except BaseException as e:
     print(f"异常: {e}")
 finally:
+    if gimbal is not None:
+        gimbal.close()
     # 停止传感器运行
     if isinstance(sensor, Sensor):
         sensor.stop()
