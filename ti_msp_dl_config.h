@@ -179,6 +179,22 @@ extern "C" {
 #define UART_GIMBAL_BAUD_RATE                                           (115200)
 #define UART_GIMBAL_IBRD_32_MHZ_115200_BAUD                                 (17)
 #define UART_GIMBAL_FBRD_32_MHZ_115200_BAUD                                 (23)
+/* Defines for UART_TUNE */
+#define UART_TUNE_INST                                                     UART2
+#define UART_TUNE_INST_FREQUENCY                                        32000000
+#define UART_TUNE_INST_IRQHandler                               UART2_IRQHandler
+#define UART_TUNE_INST_INT_IRQN                                   UART2_INT_IRQn
+#define GPIO_UART_TUNE_TX_PORT                                            GPIOA
+#define GPIO_UART_TUNE_RX_PORT                                            GPIOA
+#define GPIO_UART_TUNE_TX_PIN                                     DL_GPIO_PIN_21
+#define GPIO_UART_TUNE_RX_PIN                                     DL_GPIO_PIN_22
+#define GPIO_UART_TUNE_IOMUX_TX                                  (IOMUX_PINCM46)
+#define GPIO_UART_TUNE_IOMUX_RX                                  (IOMUX_PINCM47)
+#define GPIO_UART_TUNE_IOMUX_TX_FUNC                  IOMUX_PINCM46_PF_UART2_TX
+#define GPIO_UART_TUNE_IOMUX_RX_FUNC                  IOMUX_PINCM47_PF_UART2_RX
+#define UART_TUNE_BAUD_RATE                                             (115200)
+#define UART_TUNE_IBRD_32_MHZ_115200_BAUD                                   (17)
+#define UART_TUNE_FBRD_32_MHZ_115200_BAUD                                   (23)
 
 
 
@@ -308,6 +324,7 @@ void SYSCFG_DL_CAPTURE_RIGHT_init(void);
 void SYSCFG_DL_I2C_OLED_init(void);
 void SYSCFG_DL_UART_DEBUG_init(void);
 void SYSCFG_DL_UART_GIMBAL_init(void);
+void SYSCFG_DL_UART_TUNE_init(void);
 void SYSCFG_DL_SPI_ICM45688_init(void);
 
 void SYSCFG_DL_WWDT0_init(void);

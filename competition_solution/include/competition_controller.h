@@ -37,6 +37,26 @@ typedef struct {
 } CompetitionControllerOutput;
 
 typedef struct {
+    float straight_speed_cm_s;
+    float corner_speed_min_cm_s;
+    float search_speed_cm_s;
+    float max_target_pulses;
+    float line_kp;
+    float line_kd;
+    float turn_limit_pulses;
+    float search_turn_pulses;
+    float bias_speed_reduction_cm_s;
+    float hit_speed_reduction_cm_s;
+    float corner_exit_bias_abs;
+    float corner_speed_cm_s;
+    float corner_turn_pulses;
+    uint32_t corner_min_hold_ms;
+    uint32_t corner_exit_stable_ms;
+    uint32_t corner_max_hold_ms;
+    uint32_t line_lost_stop_ms;
+} CompetitionRuntimeConfig;
+
+typedef struct {
     uint32_t start_ms;
     uint32_t lost_since_ms;
     uint32_t corner_start_ms;
@@ -55,8 +75,18 @@ typedef struct {
     uint8_t corner_centered_active;
     int8_t yaw_direction;
     CompetitionStopReason stop_reason;
+    CompetitionRuntimeConfig config;
 } CompetitionController;
 
+void Competition_Controller_DefaultConfig(CompetitionRuntimeConfig *config);
+uint8_t Competition_Controller_ValidateConfig(
+    const CompetitionRuntimeConfig *config);
+uint8_t Competition_Controller_SetConfig(
+    CompetitionController *controller,
+    const CompetitionRuntimeConfig *config);
+void Competition_Controller_GetConfig(
+    const CompetitionController *controller,
+    CompetitionRuntimeConfig *config);
 void Competition_Controller_Init(CompetitionController *controller);
 uint8_t Competition_Controller_Start(CompetitionController *controller,
                                      uint8_t target_laps, uint32_t now_ms,

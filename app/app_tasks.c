@@ -12,6 +12,7 @@
 #include "fault_manager.h"
 #include "health_monitor.h"
 #include "watchdog.h"
+#include "car_tuning.h"
 #include "FreeRTOS.h"
 #include "task.h"
 
@@ -98,9 +99,12 @@ static void telemetry_task(void *arg)
     for (;;) {
         uint32_t now = (uint32_t)xTaskGetTickCount();
         TelemetryImuCalRequest_t imu_cal_request;
+        CarTuningSnapshot tuning_snapshot;
 
         g_tick_ms = now;
         Telemetry_Tick(now);
+        App_Mission_GetTuningSnapshot(&tuning_snapshot);
+        CarTuning_Service(now, &tuning_snapshot);
         CarTurnLink_Send(now);
         imu_cal_request = Telemetry_ConsumeImuCalRequest();
         if (imu_cal_request == TELEMETRY_IMU_CAL_START) {

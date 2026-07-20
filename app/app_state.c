@@ -6,6 +6,7 @@
 #include "competition_io.h"
 #include "competition_mission.h"
 #include "telemetry.h"
+#include "car_tuning.h"
 
 static uint8_t s_selected_laps = 1u;
 
@@ -66,6 +67,9 @@ void App_State_Tick(uint32_t now_ms)
     uint8_t io_events = Competition_IO_Tick(now_ms, s_selected_laps);
     uint8_t stop_request = Telemetry_ConsumeStopRequest();
     uint8_t start_request = Telemetry_ConsumeStartRequest();
+
+    if (CarTuning_ConsumeStopRequest()) stop_request = 1u;
+    if (CarTuning_ConsumeStartRequest()) start_request = 1u;
 
     if ((io_events & COMP_IO_EVENT_START) != 0u) {
         if (ctx->state == APP_STATE_RUN) {

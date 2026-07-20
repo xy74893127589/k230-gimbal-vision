@@ -24,7 +24,7 @@ static void test_yaw_wrap(void)
 
 static void test_direction_learning(void)
 {
-    CompetitionController controller;
+    CompetitionController controller = {0};
     CompetitionControllerOutput output;
     CompetitionControllerInput input;
 
@@ -41,7 +41,7 @@ static void test_direction_learning(void)
 
 static void simulate_laps(uint8_t laps)
 {
-    CompetitionController controller;
+    CompetitionController controller = {0};
     CompetitionControllerOutput output;
     CompetitionControllerInput input;
     float unwrapped_yaw = 0.0f;
@@ -63,7 +63,7 @@ static void simulate_laps(uint8_t laps)
 
 static void test_no_duplicate_lap(void)
 {
-    CompetitionController controller;
+    CompetitionController controller = {0};
     CompetitionControllerOutput output;
     CompetitionControllerInput input = normal_input(7000u);
 
@@ -82,7 +82,7 @@ static void test_no_duplicate_lap(void)
 static void test_deadlines(void)
 {
     for (uint8_t laps = 1u; laps <= 5u; ++laps) {
-        CompetitionController controller;
+        CompetitionController controller = {0};
         CompetitionControllerOutput output;
         uint32_t deadline = (uint32_t)laps * 20000u -
                             COMP_DEADLINE_MARGIN_MS;
@@ -100,7 +100,7 @@ static void test_deadlines(void)
 
 static void test_line_loss(void)
 {
-    CompetitionController controller;
+    CompetitionController controller = {0};
     CompetitionControllerOutput output;
     CompetitionControllerInput input = normal_input(0u);
 
@@ -124,7 +124,7 @@ static void test_line_loss(void)
 
 static void test_line_loss_without_history_turns_left(void)
 {
-    CompetitionController controller;
+    CompetitionController controller = {0};
     CompetitionControllerOutput output;
     CompetitionControllerInput input = normal_input(10u);
 
@@ -138,7 +138,7 @@ static void test_line_loss_without_history_turns_left(void)
 
 static void test_corner_forces_left_turn(void)
 {
-    CompetitionController controller;
+    CompetitionController controller = {0};
     CompetitionControllerOutput output;
     CompetitionControllerInput input = normal_input(10u);
 
@@ -164,7 +164,7 @@ static void test_corner_forces_left_turn(void)
 
 static void test_narrow_line_does_not_enter_corner(void)
 {
-    CompetitionController controller;
+    CompetitionController controller = {0};
     CompetitionControllerOutput output;
     CompetitionControllerInput input = normal_input(10u);
 
@@ -180,7 +180,7 @@ static void test_narrow_line_does_not_enter_corner(void)
 
 static void test_corner_minimum_hold_and_exit(void)
 {
-    CompetitionController controller;
+    CompetitionController controller = {0};
     CompetitionControllerOutput output;
     CompetitionControllerInput input = normal_input(10u);
     uint32_t centered_ms;
@@ -211,7 +211,7 @@ static void test_corner_minimum_hold_and_exit(void)
 
 static void test_corner_timeout_stops(void)
 {
-    CompetitionController controller;
+    CompetitionController controller = {0};
     CompetitionControllerOutput output;
     CompetitionControllerInput input = normal_input(10u);
 
@@ -226,7 +226,7 @@ static void test_corner_timeout_stops(void)
 
 static void test_invalid_yaw_stops(void)
 {
-    CompetitionController controller;
+    CompetitionController controller = {0};
     CompetitionControllerOutput output;
     CompetitionControllerInput input;
 
@@ -243,6 +243,50 @@ static void test_invalid_yaw_stops(void)
     Competition_Controller_Update(&controller, &input, &output);
     assert(output.stop_reason == COMP_STOP_IMU);
     assert(output.left_target == 0.0f && output.right_target == 0.0f);
+}
+
+static void test_runtime_config_validation(void)
+{
+    CompetitionRuntimeConfig config;
+
+    Competition_Controller_DefaultConfig(&config);
+    assert(Competition_Controller_ValidateConfig(&config) == 1u);
+
+    config.line_kp = 40.1f;
+    assert(Competition_Controller_ValidateConfig(&config) == 0u);
+    Competition_Controller_DefaultConfig(&config);
+    config.corner_speed_min_cm_s = config.straight_speed_cm_s + 1.0f;
+    assert(Competition_Controller_ValidateConfig(&config) == 0u);
+    Competition_Controller_DefaultConfig(&config);
+    config.corner_max_hold_ms = config.corner_min_hold_ms - 1u;
+    assert(Competition_Controller_ValidateConfig(&config) == 0u);
+    assert(Competition_Controller_ValidateConfig(0) == 0u);
+}
+
+static void test_runtime_config_persists_and_changes_output(void)
+{
+    CompetitionController controller = {0};
+    CompetitionControllerInput input = normal_input(10u);
+    CompetitionControllerOutput output;
+    CompetitionRuntimeConfig config;
+
+    Competition_Controller_Init(&controller);
+    Competition_Controller_GetConfig(&controller, &config);
+    config.line_kp = 20.0f;
+    config.line_kd = 0.0f;
+    config.turn_limit_pulses = 20.0f;
+    assert(Competition_Controller_SetConfig(&controller, &config) == 1u);
+    assert(Competition_Controller_Start(&controller, 1u, 0u, 0.0f) == 1u);
+
+    input.bias = 0.5f;
+    Competition_Controller_Update(&controller, &input, &output);
+    assert(fabsf(output.turn + 10.0f) < 0.001f);
+
+    Competition_Controller_Stop(&controller, COMP_STOP_MANUAL);
+    assert(Competition_Controller_Start(&controller, 1u, 20u, 0.0f) == 1u);
+    Competition_Controller_GetConfig(&controller, &config);
+    assert(fabsf(config.line_kp - 20.0f) < 0.001f);
+    assert(fabsf(config.line_kd) < 0.001f);
 }
 
 static void test_buttons(void)
@@ -298,6 +342,8 @@ int main(void)
     test_corner_minimum_hold_and_exit();
     test_corner_timeout_stops();
     test_invalid_yaw_stops();
+    test_runtime_config_validation();
+    test_runtime_config_persists_and_changes_output();
     test_buttons();
     test_car_turn_packet();
     puts("competition host tests: PASS");

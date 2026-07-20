@@ -10,6 +10,7 @@
 - 达到目标圈数立即停车，最迟在 `N * 20 s - 100 ms` 停车。
 - 丢线、角点超时、IMU 异常、任务失活和看门狗保护。
 - PB4/UART1 每 20 ms 向云台 G3507 发送一次转角状态。
+- PA21/PA22 UART2 通过 ESP8266 提供小车运行参数无线调节和 20 Hz 遥测。
 
 ## 云台串口接线
 
@@ -28,6 +29,8 @@
 ```
 
 固件输出到 `build-fw/`。比赛控制算法的主机测试源码位于 `competition_solution/tests/`；原始覆盖层的设计和参数说明保留在该目录及 [README.zh-CN.md](README.zh-CN.md) 中。
+
+小车无线调参面板、ESP8266 接线和使用方法见 [tools/car_tuner/README.md](tools/car_tuner/README.md)。当前调参值只保存在 RAM 中，断电或复位后恢复编译时默认值。
 
 ## 实车前必须标定
 

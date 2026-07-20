@@ -27,6 +27,85 @@ static uint8_t yaw_is_valid(float yaw_deg)
            1u : 0u;
 }
 
+void Competition_Controller_DefaultConfig(CompetitionRuntimeConfig *config)
+{
+    if (config == 0) return;
+    config->straight_speed_cm_s = COMP_STRAIGHT_SPEED_CM_S;
+    config->corner_speed_min_cm_s = COMP_CORNER_SPEED_MIN_CM_S;
+    config->search_speed_cm_s = COMP_SEARCH_SPEED_CM_S;
+    config->max_target_pulses = COMP_MAX_TARGET_PULSES;
+    config->line_kp = COMP_LINE_KP;
+    config->line_kd = COMP_LINE_KD;
+    config->turn_limit_pulses = COMP_TURN_LIMIT_PULSES;
+    config->search_turn_pulses = COMP_SEARCH_TURN_PULSES;
+    config->bias_speed_reduction_cm_s = COMP_BIAS_SPEED_REDUCTION_CM_S;
+    config->hit_speed_reduction_cm_s = COMP_HIT_SPEED_REDUCTION_CM_S;
+    config->corner_exit_bias_abs = COMP_CORNER_EXIT_BIAS_ABS;
+    config->corner_speed_cm_s = COMP_CORNER_SPEED_CM_S;
+    config->corner_turn_pulses = COMP_CORNER_TURN_PULSES;
+    config->corner_min_hold_ms = COMP_CORNER_MIN_HOLD_MS;
+    config->corner_exit_stable_ms = COMP_CORNER_EXIT_STABLE_MS;
+    config->corner_max_hold_ms = COMP_CORNER_MAX_HOLD_MS;
+    config->line_lost_stop_ms = COMP_LINE_LOST_STOP_MS;
+}
+
+uint8_t Competition_Controller_ValidateConfig(
+    const CompetitionRuntimeConfig *config)
+{
+    if (config == 0) return 0u;
+    return (config->straight_speed_cm_s >= 5.0f &&
+            config->straight_speed_cm_s <= 60.0f &&
+            config->corner_speed_min_cm_s >= 5.0f &&
+            config->corner_speed_min_cm_s <= 40.0f &&
+            config->corner_speed_min_cm_s <= config->straight_speed_cm_s &&
+            config->search_speed_cm_s >= 5.0f &&
+            config->search_speed_cm_s <= 35.0f &&
+            config->max_target_pulses >= 5.0f &&
+            config->max_target_pulses <= 40.0f &&
+            config->line_kp >= 0.0f && config->line_kp <= 40.0f &&
+            config->line_kd >= 0.0f && config->line_kd <= 30.0f &&
+            config->turn_limit_pulses >= 1.0f &&
+            config->turn_limit_pulses <= 25.0f &&
+            config->search_turn_pulses >= 1.0f &&
+            config->search_turn_pulses <= 20.0f &&
+            config->bias_speed_reduction_cm_s >= 0.0f &&
+            config->bias_speed_reduction_cm_s <= 25.0f &&
+            config->hit_speed_reduction_cm_s >= 0.0f &&
+            config->hit_speed_reduction_cm_s <= 10.0f &&
+            config->corner_exit_bias_abs >= 0.05f &&
+            config->corner_exit_bias_abs <= 1.0f &&
+            config->corner_speed_cm_s >= 5.0f &&
+            config->corner_speed_cm_s <= 35.0f &&
+            config->corner_turn_pulses >= 1.0f &&
+            config->corner_turn_pulses <= 20.0f &&
+            config->corner_min_hold_ms >= 50u &&
+            config->corner_min_hold_ms <= 1000u &&
+            config->corner_exit_stable_ms >= 20u &&
+            config->corner_exit_stable_ms <= 500u &&
+            config->corner_max_hold_ms >= config->corner_min_hold_ms &&
+            config->corner_max_hold_ms <= 3000u &&
+            config->line_lost_stop_ms >= 100u &&
+            config->line_lost_stop_ms <= 3000u) ? 1u : 0u;
+}
+
+uint8_t Competition_Controller_SetConfig(
+    CompetitionController *controller,
+    const CompetitionRuntimeConfig *config)
+{
+    if (controller == 0 || !Competition_Controller_ValidateConfig(config)) {
+        return 0u;
+    }
+    controller->config = *config;
+    return 1u;
+}
+
+void Competition_Controller_GetConfig(
+    const CompetitionController *controller,
+    CompetitionRuntimeConfig *config)
+{
+    if (controller != 0 && config != 0) *config = controller->config;
+}
+
 float Competition_YawDelta(float current_deg, float previous_deg)
 {
     float delta = current_deg - previous_deg;
@@ -39,6 +118,7 @@ void Competition_Controller_Init(CompetitionController *controller)
 {
     if (controller != 0) {
         memset(controller, 0, sizeof(*controller));
+        Competition_Controller_DefaultConfig(&controller->config);
     }
 }
 
@@ -46,10 +126,17 @@ uint8_t Competition_Controller_Start(CompetitionController *controller,
                                      uint8_t target_laps, uint32_t now_ms,
                                      float yaw_deg)
 {
+    CompetitionRuntimeConfig config;
+
     if (controller == 0) {
         return 0u;
     }
+    config = controller->config;
+    if (!Competition_Controller_ValidateConfig(&config)) {
+        Competition_Controller_DefaultConfig(&config);
+    }
     memset(controller, 0, sizeof(*controller));
+    controller->config = config;
     if (!yaw_is_valid(yaw_deg)) {
         controller->stop_reason = COMP_STOP_IMU;
         return 0u;
@@ -138,16 +225,17 @@ static void update_laps(CompetitionController *controller,
     }
 }
 
-static void set_wheel_targets(float base_cm_s, float turn,
+static void set_wheel_targets(const CompetitionRuntimeConfig *config,
+                              float base_cm_s, float turn,
                               CompetitionControllerOutput *output)
 {
     float left_base = base_cm_s * COMP_LEFT_PULSES_PER_CM / 100.0f;
     float right_base = base_cm_s * COMP_RIGHT_PULSES_PER_CM / 100.0f;
 
     output->left_target = clampf_local(left_base - turn, 0.0f,
-                                       COMP_MAX_TARGET_PULSES);
+                                       config->max_target_pulses);
     output->right_target = clampf_local(right_base + turn, 0.0f,
-                                        COMP_MAX_TARGET_PULSES);
+                                        config->max_target_pulses);
     output->turn = turn;
     output->base_cm_s = base_cm_s;
 }
@@ -169,13 +257,14 @@ static void update_corner(CompetitionController *controller,
     }
 
     active_ms = (uint32_t)(input->now_ms - controller->corner_start_ms);
-    if (active_ms >= COMP_CORNER_MAX_HOLD_MS) {
+    if (active_ms >= controller->config.corner_max_hold_ms) {
         Competition_Controller_Stop(controller, COMP_STOP_CORNER);
         return;
     }
 
     centered = (input->on_line && hits <= COMP_CORNER_EXIT_MAX_HITS &&
-                fabsf(input->bias) <= COMP_CORNER_EXIT_BIAS_ABS) ? 1u : 0u;
+                fabsf(input->bias) <= controller->config.corner_exit_bias_abs) ?
+               1u : 0u;
     if (!centered) {
         controller->corner_centered_active = 0u;
         return;
@@ -185,9 +274,9 @@ static void update_corner(CompetitionController *controller,
         controller->corner_centered_active = 1u;
         controller->corner_centered_since_ms = input->now_ms;
     }
-    if (active_ms >= COMP_CORNER_MIN_HOLD_MS &&
+    if (active_ms >= controller->config.corner_min_hold_ms &&
         (uint32_t)(input->now_ms - controller->corner_centered_since_ms) >=
-            COMP_CORNER_EXIT_STABLE_MS) {
+            controller->config.corner_exit_stable_ms) {
         controller->corner_active = 0u;
         controller->corner_centered_active = 0u;
     }
@@ -233,7 +322,7 @@ void Competition_Controller_Update(CompetitionController *controller,
             controller->lost_active = 1u;
             controller->lost_since_ms = input->now_ms;
         } else if ((uint32_t)(input->now_ms - controller->lost_since_ms) >=
-                   COMP_LINE_LOST_STOP_MS) {
+                   controller->config.line_lost_stop_ms) {
             Competition_Controller_Stop(controller, COMP_STOP_LINE_LOST);
         }
     } else if (input->on_line) {
@@ -256,40 +345,43 @@ void Competition_Controller_Update(CompetitionController *controller,
     }
 
     if (controller->corner_active) {
-        base_cm_s = COMP_CORNER_SPEED_CM_S;
-        turn = COMP_CORNER_TURN_PULSES;
+        base_cm_s = controller->config.corner_speed_cm_s;
+        turn = controller->config.corner_turn_pulses;
     } else if (!input->on_line) {
         float seek_bias = input->last_bias;
         if (fabsf(seek_bias) < 0.05f && controller->bias_valid) {
             seek_bias = controller->previous_bias;
         }
         if (seek_bias > 0.05f) {
-            turn = -COMP_SEARCH_TURN_PULSES;
+            turn = -controller->config.search_turn_pulses;
         } else {
-            turn = COMP_SEARCH_TURN_PULSES;
+            turn = controller->config.search_turn_pulses;
         }
-        base_cm_s = COMP_SEARCH_SPEED_CM_S;
+        base_cm_s = controller->config.search_speed_cm_s;
     } else {
         float abs_bias = fabsf(input->bias);
         float derivative = controller->bias_valid ?
                            (input->bias - controller->previous_bias) : 0.0f;
         float hit_reduction = (hits > 2u) ?
                               (float)(hits - 2u) *
-                                  COMP_HIT_SPEED_REDUCTION_CM_S : 0.0f;
+                                  controller->config.hit_speed_reduction_cm_s :
+                              0.0f;
 
-        turn = -(COMP_LINE_KP * input->bias + COMP_LINE_KD * derivative);
-        turn = clampf_local(turn, -COMP_TURN_LIMIT_PULSES,
-                            COMP_TURN_LIMIT_PULSES);
-        base_cm_s = COMP_STRAIGHT_SPEED_CM_S -
-                    COMP_BIAS_SPEED_REDUCTION_CM_S * abs_bias -
+        turn = -(controller->config.line_kp * input->bias +
+                 controller->config.line_kd * derivative);
+        turn = clampf_local(turn, -controller->config.turn_limit_pulses,
+                            controller->config.turn_limit_pulses);
+        base_cm_s = controller->config.straight_speed_cm_s -
+                    controller->config.bias_speed_reduction_cm_s * abs_bias -
                     hit_reduction;
-        base_cm_s = clampf_local(base_cm_s, COMP_CORNER_SPEED_MIN_CM_S,
-                                 COMP_STRAIGHT_SPEED_CM_S);
+        base_cm_s = clampf_local(
+            base_cm_s, controller->config.corner_speed_min_cm_s,
+            controller->config.straight_speed_cm_s);
         controller->previous_bias = input->bias;
         controller->bias_valid = 1u;
     }
 
-    set_wheel_targets(base_cm_s, turn, output);
+    set_wheel_targets(&controller->config, base_cm_s, turn, output);
     output->completed_laps = controller->completed_laps;
     output->corner_active = controller->corner_active;
     output->yaw_direction = controller->yaw_direction;

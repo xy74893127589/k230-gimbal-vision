@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>2025 E 小车调参</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand-block">
+      <div class="brand-mark">E</div>
+      <div>
+        <h1>2025 E 小车调参</h1>
+        <p>MSPM0G3507 / ESP8266</p>
+      </div>
+    </div>
+    <div class="connection-strip" aria-label="连接状态">
+      <span class="status-dot" id="linkDot"></span>
+      <strong id="linkText">正在连接</strong>
+      <span id="endpointText">car-tune.local:3333</span>
+      <span class="divider"></span>
+      <span>ACK <strong id="ackCount">0</strong></span>
+      <span>拒绝 <strong id="rejectCount">0</strong></span>
+    </div>
+    <div class="run-actions">
+      <button class="button start" id="startButton" type="button">启动</button>
+      <button class="button stop" id="stopButton" type="button">立即停车</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="视图">
+    <button class="tab active" data-view="live" type="button">实时</button>
+    <button class="tab" data-view="parameters" type="button">参数</button>
+    <button class="tab" data-view="logs" type="button">通信</button>
+  </nav>
+
+  <main>
+    <section class="view active" id="liveView">
+      <div class="metrics-row">
+        <div class="metric"><span>运行状态</span><strong id="runState">离线</strong></div>
+        <div class="metric"><span>巡线偏差</span><strong id="biasValue">--</strong></div>
+        <div class="metric"><span>转向量</span><strong id="turnValue">--</strong></div>
+        <div class="metric"><span>航向进度</span><strong id="yawValue">--</strong></div>
+        <div class="metric"><span>里程</span><strong id="distanceValue">--</strong></div>
+        <div class="metric"><span>圈数</span><strong id="lapValue">--</strong></div>
+      </div>
+
+      <div class="live-grid">
+        <article class="panel chart-panel">
+          <header class="panel-header">
+            <div><span class="eyebrow cyan">WHEEL LOOP</span><h2>左右轮跟随</h2></div>
+            <div class="legend"><span class="target">目标</span><span class="left">左轮</span><span class="right">右轮</span></div>
+          </header>
+          <canvas id="wheelChart" class="chart" aria-label="左右轮目标与实测曲线"></canvas>
+          <div class="wheel-readouts">
+            <div><span>左轮</span><strong id="leftMeasure">--</strong><small id="leftTarget">目标 --</small></div>
+            <div><span>右轮</span><strong id="rightMeasure">--</strong><small id="rightTarget">目标 --</small></div>
+            <div><span>左修正</span><strong id="leftOutput">--</strong></div>
+            <div><span>右修正</span><strong id="rightOutput">--</strong></div>
+          </div>
+        </article>
+
+        <article class="panel chart-panel">
+          <header class="panel-header">
+            <div><span class="eyebrow amber">LINE LOOP</span><h2>巡线响应</h2></div>
+            <div class="legend"><span class="bias">偏差</span><span class="turn">转向</span></div>
+          </header>
+          <canvas id="lineChart" class="chart" aria-label="巡线偏差与转向曲线"></canvas>
+          <div class="signal-row">
+            <span id="lineBadge" class="signal warn">未检测</span>
+            <span id="cornerBadge" class="signal">直线</span>
+            <span id="stopReason">停止原因 --</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="view" id="parametersView">
+      <div class="parameter-toolbar">
+        <div>
+          <h2>运行参数</h2>
+          <span id="dirtyText">没有未应用修改</span>
+        </div>
+        <div class="toolbar-actions">
+          <button class="button secondary" id="refreshButton" type="button">重新读取</button>
+          <button class="button secondary" id="importButton" type="button">导入</button>
+          <button class="button secondary" id="exportButton" type="button">导出</button>
+          <button class="button primary" id="applyButton" type="button" disabled>应用修改</button>
+          <input id="importFile" type="file" accept="application/json" hidden>
+        </div>
+      </div>
+      <div class="parameter-groups" id="parameterGroups"></div>
+    </section>
+
+    <section class="view" id="logsView">
+      <article class="panel console-panel">
+        <header class="panel-header">
+          <div><span class="eyebrow green">UART2</span><h2>通信记录</h2></div>
+          <button class="button secondary" id="clearLogsButton" type="button">清空显示</button>
+        </header>
+        <pre id="console" class="console" aria-live="polite"></pre>
+      </article>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/app.js" defer></script>
+</body>
+</html>

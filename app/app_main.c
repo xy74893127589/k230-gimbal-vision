@@ -13,6 +13,7 @@
 #include "imu.h"
 #include "fault_manager.h"
 #include "health_monitor.h"
+#include "car_tuning.h"
 
 static const ControlChassisConfig_t k_chassis_config = {
     .left_pulses_per_cm = APP_LEFT_PULSES_PER_CM,
@@ -36,6 +37,7 @@ void App_Init(void)
 
     BSP_Motor_Init();
     Telemetry_Init();
+    CarTuning_Init();
     BSP_Uart_Init();
     BSP_Adc_Init();
     IMU_Service_Init();

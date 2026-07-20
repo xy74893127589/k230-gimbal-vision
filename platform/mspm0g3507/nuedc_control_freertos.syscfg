@@ -30,6 +30,7 @@ const GPIO_LINE_A       = GPIO.addInstance();
 const GPIO_LINE_B       = GPIO.addInstance();
 const UART_DEBUG        = UART.addInstance();
 const UART_GIMBAL       = UART.addInstance();
+const UART_TUNE         = UART.addInstance();
 const PWM_MOTOR         = PWM.addInstance();
 const I2C_OLED          = I2C.addInstance();
 const SPI_ICM45688      = SPI.addInstance();
@@ -165,6 +166,17 @@ UART_GIMBAL.txFifoThreshold = "DL_UART_TX_FIFO_LEVEL_ONE_ENTRY";
 UART_GIMBAL.direction = "TX";
 UART_GIMBAL.peripheral.$assign = "UART1";
 UART_GIMBAL.peripheral.txPin.$assign = "PB4";
+
+/* ESP8266 tuning link: UART2 PA21/PA22, 115200 8N1. */
+UART_TUNE.$name = "UART_TUNE";
+UART_TUNE.targetBaudRate = 115200;
+UART_TUNE.enableFIFO = true;
+UART_TUNE.rxFifoThreshold = "DL_UART_RX_FIFO_LEVEL_ONE_ENTRY";
+UART_TUNE.txFifoThreshold = "DL_UART_TX_FIFO_LEVEL_ONE_ENTRY";
+UART_TUNE.enabledInterrupts = ["RX"];
+UART_TUNE.peripheral.$assign = "UART2";
+UART_TUNE.peripheral.txPin.$assign = "PA21";
+UART_TUNE.peripheral.rxPin.$assign = "PA22";
 
 /* Motor PWM: PA8 TIMA0_C0, PA9 TIMA0_C1. */
 PWM_MOTOR.$name = "PWM_MOTOR";

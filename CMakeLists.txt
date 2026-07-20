@@ -106,6 +106,7 @@ set(APP_SOURCES
   modules/telemetry/bsp_uart.c
   modules/telemetry/rtt_log.c
   modules/telemetry/telemetry.c
+  modules/tuning/car_tuning.c
   control/chassis.c
   control/line_tracker.c
   common/filter.c
@@ -141,6 +142,7 @@ target_include_directories(${APP_TARGET} PRIVATE
   "${CMAKE_SOURCE_DIR}/modules/imu/device"
   "${CMAKE_SOURCE_DIR}/modules/vision"
   "${CMAKE_SOURCE_DIR}/modules/telemetry"
+  "${CMAKE_SOURCE_DIR}/modules/tuning"
   "${CMAKE_SOURCE_DIR}/control"
   "${CMAKE_SOURCE_DIR}/common"
   "${CMAKE_SOURCE_DIR}/system"
